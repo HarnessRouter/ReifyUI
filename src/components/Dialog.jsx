@@ -95,6 +95,12 @@ export function useDialog() {
   return ctx;
 }
 
+// The mounted host's dialogs, or null outside a <DialogHost>. For components that also take a
+// dialog object from their host (reifyui/graph's SchemaCanvas) and must not throw when given one.
+export function useOptionalDialog() {
+  return useContext(DialogCtx);
+}
+
 // A cancelled prompt/create yields null (no value); a cancelled confirm/alert yields false.
 const cancelValue = (kind) => ((kind === 'prompt' || kind === 'create') ? null : false);
 

@@ -202,11 +202,13 @@ export function semanticIndexOn(type, propName) {
 }
 
 /** Poll a schema-change job until it leaves pending/running. onTick gets each
- *  job doc (progress.step etc). Resolves the final doc; rejects on timeout. */
-export async function pollSchemaChange(kb, jobId, { intervalMs = 1200, timeoutMs = 180000, onTick } = {}) {
+ *  job doc (progress.step etc). Resolves the final doc; rejects on timeout.
+ *  `client` (optional) is the graph client to poll through; the module's own by default. */
+export async function pollSchemaChange(kb, jobId, { intervalMs = 1200, timeoutMs = 180000, onTick, client } = {}) {
   const t0 = Date.now();
+  const api = client || vgraph;
   for (;;) {
-    const job = await vgraph.getSchemaChange(kb, jobId);
+    const job = await api.getSchemaChange(kb, jobId);
     if (onTick) onTick(job);
     if (job.status === 'done' || job.status === 'failed') return job;
     if (Date.now() - t0 > timeoutMs) throw new Error(`schema change ${jobId} still ${job.status} after ${timeoutMs}ms`);

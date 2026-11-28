@@ -1,0 +1,424 @@
+/* The schema canvas (reifyui/graph SchemaCanvas + CytoscapeCanvas): the canvas and its floating
+   toolbar, the type editor, the icon picker, new type, the name-the-link popover, the empty states,
+   the toast, the loading skeleton and the load-error card.
+
+   Moved VERBATIM from the AgentStudio studio's styles/ap-graph.css and styles/spaces.css (every
+   rule and value as it was there; only the rules the schema surface uses). The dual-pane shell
+   (.dg-shell, .dg-pane, .dg-divider, the Schema | Data switcher) and the data explorer stay with the
+   host that has them.
+
+   Like graph.css, it reads the host's design tokens (--line, --line-soft, --mute, --mute-2, --ink,
+   --ink-2, --surface, --surface-2, --brand, --brand-50, --brand-soft, --brand-ink, --shadow-1,
+   --shadow-2) and its base controls (.btn, .btn.sm, .btn.primary, .pane-btn, .input, .input.sm,
+   .card, .stat-lbl, .hr, .mono). SchemaCanvas renders a .dg-body: put it in a flex column with a
+   height (the studio's .dg-pane), or give it one with `style`. */
+
+/* ── from ap-graph.css ─────────────────────────────────────────────────── */
+
+/* Floating action toolbar inside the canvas, top-center. Pencil / chev
+   / expand sit here; Save / Discard appear to their right when dirty.
+   Out of the banner so the banner can stay clean. */
+.dg-canvas { position: relative; }
+
+/* Peer drag indicator (collab hosts) — the dragger's full display name
+   riding the node they are moving on another screen. Centered above the
+   node point; the cap is generous so typical full names fit untruncated. */
+.dg-drag-badge {
+  position: absolute; z-index: 5; pointer-events: none;
+  height: 20px; padding: 0 7px; border-radius: 10px;
+  transform: translate(-50%, -160%);
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 10px; font-weight: 700; white-space: nowrap;
+  max-width: 160px; overflow: hidden; text-overflow: ellipsis;
+  border: 2px solid #fff; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+}
+.dg-canvas-tools {
+  position: absolute; top: 12px; left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex; align-items: center; gap: 6px;
+  pointer-events: none;
+}
+.dg-canvas-tools > * { pointer-events: auto; }
+
+.dg-body {
+  flex: 1; min-height: 0; min-width: 0;
+  display: flex;
+  position: relative;
+}
+
+.dg-canvas {
+  flex: 1; min-width: 0; min-height: 0;
+  position: relative;
+  background: #FAFBFD;
+  overflow: hidden;
+}
+
+/* Keyboard focus on a tabbable canvas (schema pane arrow-key navigation). */
+.cy-canvas-wrap:focus-visible {
+  outline: 2px solid var(--brand, #42309C);
+  outline-offset: -2px;
+}
+
+/* Detail panel inside a pane. The width clamps against the pane (a flex
+   parent), so on narrow panes the editor shrinks instead of overlaying —
+   the side-by-side layout stays usable well below the 400px default. */
+.dg-detail {
+  width: clamp(260px, 55%, 400px); flex-shrink: 0;
+  background: #fff;
+  border-left: 1px solid var(--line);
+  display: flex; flex-direction: column;
+  min-height: 0;
+}
+/* Container-local responsive: when the pane is too narrow for editor +
+   canvas side by side, the editor floats over the canvas — capped so a
+   canvas strip stays visible at the left edge. The close button in the
+   header restores the canvas view. */
+.dg-detail.compact {
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: auto;
+  width: min(400px, 85%);
+  max-width: 85%;
+  border-left: 1px solid var(--line);
+  box-shadow: -8px 0 24px rgba(15,23,42,.12);
+  z-index: 9;
+}
+.dg-detail-h {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.dg-detail-close {
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+.dg-detail-b {
+  flex: 1; min-height: 0; overflow-y: auto;
+  padding: 14px;
+}
+.dg-detail-f {
+  padding: 10px 14px;
+  border-top: 1px solid var(--line-soft);
+  background: var(--surface-2);
+  display: flex; align-items: center; gap: 6px;
+}
+
+/* Property editor table inside schema detail. Header + row share the
+   same grid template so columns line up; the type cell gets enough room
+   for the longest data-type token ("double precision", "timestamptz"). */
+.prop-table { display: flex; flex-direction: column; margin: 0 -14px; }
+.prop-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) 36px 36px;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 14px;
+}
+.prop-head {
+  composes: prop-grid;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) 36px 36px;
+  gap: 8px;
+  padding: 4px 14px 6px;
+  font-size: 10px; color: var(--mute); text-transform: uppercase; letter-spacing: .04em;
+  font-weight: 600;
+  border-bottom: 1px solid var(--line-soft);
+}
+.prop-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) 36px 36px;
+  gap: 8px; align-items: center;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.prop-row .input.sm { height: 28px; padding: 4px 8px; font-size: 11px; min-width: 0; }
+/* Native select chevron has its own horizontal whitespace; pad the
+   text side so chars never collide with it on "timestamptz" etc. */
+.prop-row select.input.sm { padding-right: 22px; }
+
+/* Editor field labels (Color / Icon / Properties). Single visual
+   treatment everywhere instead of one-off inline styles. */
+.dg-field-label {
+  font-size: 11px; font-weight: 600; color: var(--mute);
+  text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px;
+}
+
+/* Inline-editable text and textarea inside the editor header. They
+   read as plain text but reveal a subtle background + border on hover
+   / focus so users discover them. */
+.dg-inline-input {
+  width: 100%;
+  padding: 4px 6px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-family: inherit;
+  color: inherit;
+  outline: none;
+  resize: none;
+}
+.dg-inline-input:hover:not(:disabled) { background: var(--surface-2); }
+.dg-inline-input:focus:not(:disabled) {
+  background: #fff; border-color: var(--line); box-shadow: 0 0 0 3px rgba(66, 48, 156,.08);
+}
+.dg-inline-input:disabled { color: var(--ink); -webkit-text-fill-color: var(--ink); cursor: default; }
+
+/* ── Icon combobox ─────────────────────────────────────────────── */
+.icon-combo { position: relative; }
+.icon-combo-trigger {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; height: 32px;
+  padding: 0 10px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit; font-size: 12px; color: var(--ink);
+  text-align: left;
+}
+.icon-combo-trigger:hover { border-color: var(--brand); }
+.icon-combo-glyph {
+  width: 18px; height: 18px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--ink-2); flex-shrink: 0;
+}
+.icon-combo-name {
+  flex: 1; min-width: 0;
+  font-family: 'SF Mono', Consolas, monospace; font-size: 11px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.icon-combo-caret { font-size: 10px; color: var(--mute); }
+.icon-combo-popover {
+  position: absolute; left: 0; right: 0; top: calc(100% + 4px);
+  z-index: 50;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15,23,42,.12);
+  overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.icon-combo-search {
+  width: 100%;
+  padding: 8px 10px;
+  border: 0; border-bottom: 1px solid var(--line-soft);
+  outline: 0; font: inherit; font-size: 12px;
+}
+.icon-combo-list {
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 4px 0;
+}
+.icon-combo-item {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%;
+  padding: 6px 10px;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+.icon-combo-item:hover { background: var(--surface-2); }
+.icon-combo-item.active { background: var(--brand-soft); color: var(--brand-ink); }
+.icon-combo-item .icon-combo-glyph { color: var(--ink-2); }
+.icon-combo-item.active .icon-combo-glyph { color: var(--brand-ink); }
+.icon-combo-empty {
+  padding: 16px 12px; font-size: 12px; color: var(--mute);
+}
+
+/* ── Endpoint table (edge source/target pairs) ──────────────── */
+.endpoint-table { display: flex; flex-direction: column; margin: 0 -14px; }
+.endpoint-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px;
+  gap: 8px;
+  padding: 4px 14px 6px;
+  font-size: 10px; color: var(--mute); text-transform: uppercase; letter-spacing: .04em;
+  font-weight: 600;
+  border-bottom: 1px solid var(--line-soft);
+}
+.endpoint-head > :last-child { text-align: center; }
+.endpoint-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px;
+  gap: 8px; align-items: center;
+  padding: 6px 14px;
+  font-size: 11px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.endpoint-row .mono { font-family: 'SF Mono', Consolas, monospace; }
+.endpoint-row select.input.sm { padding-right: 22px; min-width: 0; }
+.endpoint-row .dg-conn-x { justify-self: center; }
+.endpoint-add .endpoint-add-btn {
+  color: var(--brand-ink);
+  border-color: var(--brand-50);
+  background: #fff;
+  font-size: 16px; line-height: 1;
+}
+.endpoint-add .endpoint-add-btn:hover:not(:disabled) {
+  background: var(--brand-50); border-color: var(--brand);
+}
+.dg-conn-x {
+  margin-left: auto;
+  width: 22px; height: 22px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--mute);
+}
+.dg-conn-x:hover { color: #B91C1C; border-color: #FECACA; background: #FEF2F2; }
+.dg-conn-x:disabled { opacity: .3; cursor: not-allowed; }
+
+/* ── Collapsed-neighbor badge on a node ─────────────────────────────── */
+.cy-badge {
+  min-width: 18px; height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--brand, #42309C);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 0 2px #fff;
+  z-index: 5;
+}
+
+/* ── Drag-to-connect (schema canvas) ────────────────────────────────────── */
+/* The connect affordance is the node's WHOLE rim, not a single dot: hovering
+   a type lights its full border (the `.eh-rim` cytoscape underlay glow — see
+   CytoscapeCanvas STYLE) and the container cursor turns to a crosshair, so a
+   press anywhere on the border + drag starts an edge from that point. The
+   inner body still drags to move the node. Pointer-driven, so desktop-only by
+   nature — touch and narrow screens use the New-type dialog, same link. No
+   DOM handle element remains; the ring is drawn by cytoscape itself. */
+
+/* ── Name-the-link popover (after a drag-to-connect drop) ───────────────── */
+.dg-eh-pop {
+  position: absolute; z-index: 7;
+  width: 252px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, #E5E7EB);
+  border-radius: 12px;
+  box-shadow: var(--shadow-2, 0 10px 28px rgba(15, 23, 42, .16));
+  padding: 12px;
+}
+.dg-eh-pop-ends {
+  display: flex; align-items: center; gap: 6px;
+  margin-bottom: 8px; min-width: 0;
+}
+.dg-eh-pop-end {
+  font-size: 11px; font-weight: 600; color: #fff;
+  padding: 2px 8px; border-radius: 999px;
+  max-width: 45%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  flex: 0 1 auto;
+}
+.dg-eh-pop-arrow { color: var(--mute-2); flex: 0 0 auto; display: inline-flex; }
+
+/* ── Blank-schema empty state: a quiet dot grid + one friendly line ──────── */
+.dg-canvas-blank {
+  position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  display: flex; align-items: center; justify-content: center;
+  background-image: radial-gradient(circle, rgba(17, 24, 39, .07) 1px, transparent 1.3px);
+  background-size: 22px 22px;
+}
+.dg-canvas-blank-hint {
+  font-size: 13.5px; color: var(--mute); background: var(--surface);
+  border: 1px solid var(--line-soft); border-radius: 999px; padding: 8px 18px;
+  box-shadow: var(--shadow-1);
+}
+/* Quiet variant (quietEmpty prop): centered ghost glyph above one muted line.
+   No card, no border, no background pill. */
+.dg-blank-quiet {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  max-width: 320px; padding: 0 24px; text-align: center;
+}
+.dg-blank-quiet-glyph { color: var(--mute-2); opacity: .55; }
+.dg-blank-quiet-line { font-size: 13px; line-height: 1.55; color: var(--mute); }
+.dg-blank-quiet .btn { pointer-events: auto; margin-top: 2px; }
+
+/* ── Schema inspector row actions (rename confirm, semantic search, delete) ── */
+.dg-prop-actions {
+  display: inline-flex; align-items: center; gap: 4px; justify-self: end;
+}
+/* Extra separation before the destructive trash so it never sits shoulder-
+   to-shoulder with the semantic toggle (spacing only). */
+.dg-prop-actions .dg-row-btn.danger { margin-left: 8px; }
+.dg-row-btn {
+  width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 7px;
+  background: var(--surface); color: var(--mute-2); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.dg-row-btn:hover:not(:disabled) { color: var(--ink); border-color: var(--mute-2); }
+.dg-row-btn:disabled { opacity: .35; cursor: not-allowed; }
+.dg-row-btn.on { color: #fff; background: var(--brand, #42309C); border-color: var(--brand, #42309C); }
+.dg-row-btn.on:hover:not(:disabled) { color: #fff; }
+.dg-row-btn.confirm { color: #fff; background: #16A34A; border-color: #16A34A; }
+.dg-row-btn.confirm:hover:not(:disabled) { color: #fff; background: #15803D; border-color: #15803D; }
+.dg-row-btn.danger:hover:not(:disabled) { color: #B91C1C; border-color: #FECACA; background: #FEF2F2; }
+
+/* Delete-type button: quiet until hovered, then unmistakably destructive. */
+.dg-danger-btn { color: #B91C1C; border-color: #FECACA; background: #fff; }
+.dg-danger-btn:hover:not(:disabled) { background: #FEF2F2; border-color: #FCA5A5; }
+.dg-danger-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Progress note while a schema-change job runs (delete type). */
+.dg-job-note {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; color: var(--ink-2);
+}
+.dg-job-spin {
+  width: 12px; height: 12px; flex-shrink: 0;
+  border: 2px solid var(--line); border-top-color: var(--brand, #42309C);
+  border-radius: 50%;
+  animation: dg-spin .8s linear infinite;
+}
+@keyframes dg-spin { to { transform: rotate(360deg); } }
+
+/* Transient toast (e.g. a type is fenced by a running update; retry shortly).
+   Floats over the canvas (.dg-body anchors it), bottom center; auto-dismisses. */
+.dg-toast {
+  position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
+  z-index: 40;
+  display: flex; align-items: center; gap: 8px;
+  max-width: min(520px, calc(100% - 32px));
+  padding: 9px 12px;
+  background: #1F2937; color: #F9FAFB;
+  border-radius: 10px;
+  font-size: 12px; line-height: 1.4;
+  box-shadow: 0 10px 30px rgba(15,23,42,.25);
+}
+.dg-toast-dot {
+  width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+  background: #FBBF24;
+}
+.dg-toast-x {
+  border: 0; background: transparent; color: #D1D5DB; cursor: pointer;
+  display: inline-flex; align-items: center; padding: 2px; flex-shrink: 0;
+}
+.dg-toast-x:hover { color: #fff; }
+
+/* ── from spaces.css ──────────────────────────────────────────────────── */
+
+.sp-graph-msg {
+  flex: 1; display: grid; place-items: center; text-align: center;
+  padding: 40px; color: var(--mute);
+}
+.sp-graph-addtype-wrap { position: absolute; top: 12px; left: 12px; z-index: 20; }
+.sp-graph-addtype { width: 240px; padding: 14px; box-shadow: 0 12px 32px rgba(15,23,42,.14); }
+/* Uniform 32px control height for the floating toolbar (the studio shares
+   this rule with its explore search bar). */
+.dg-canvas-tools .pane-btn, .dg-canvas-tools .btn { height: 32px; box-sizing: border-box; }
+.dg-canvas-tools .pane-btn { width: 32px; }
+/* Loading skeleton — a gentle opacity pulse (subtle, not a strong moving gradient) */
+.sp-skel {
+  display: inline-block; border-radius: 6px;
+  background: var(--line); animation: sp-pulse 1.5s ease-in-out infinite;
+}
+@keyframes sp-pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.75; } }
+.sp-skel-toolbar { position: absolute; top: 12px; left: 16px; right: 16px; display: flex; gap: 6px; z-index: 5; }
+/* Tabular skeleton rows (no graph mimicry) */
+.sp-skel-rows { position: absolute; top: 60px; left: 16px; right: 16px; display: flex; flex-direction: column; gap: 12px; }

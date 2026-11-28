@@ -28,7 +28,10 @@
   },
   "type": "module",
   "sideEffects": [
-    "**/*.css"
+    "**/*.css",
+    "./dist/graph-cytoscape.js",
+    "./dist/graph-cytoscape.cjs",
+    "./src/graph/cytoscape.js"
   ],
   "exports": {
     ".": {
@@ -71,6 +74,11 @@
       "import": "./dist/graph.js",
       "require": "./dist/graph.cjs"
     },
+    "./graph-cytoscape": {
+      "types": "./dist/graph-cytoscape.d.ts",
+      "import": "./dist/graph-cytoscape.js",
+      "require": "./dist/graph-cytoscape.cjs"
+    },
     "./agent-chat": {
       "types": "./dist/agent-chat.d.ts",
       "import": "./dist/agent-chat.js",
@@ -107,6 +115,9 @@
       "graph": [
         "dist/graph.d.ts"
       ],
+      "graph-cytoscape": [
+        "dist/graph-cytoscape.d.ts"
+      ],
       "agent-chat": [
         "dist/agent-chat.d.ts"
       ],
@@ -141,7 +152,10 @@
     "react-file-icon": "^1",
     "yjs": "^13.6",
     "@hocuspocus/provider": "^2.13",
-    "lucide-react": ">=0.400"
+    "lucide-react": ">=0.400",
+    "cytoscape": "^3.28",
+    "cytoscape-fcose": "^2.2",
+    "cytoscape-edgehandles": "^4"
   },
   "peerDependenciesMeta": {
     "highlight.js": {
@@ -164,9 +178,22 @@
     },
     "lucide-react": {
       "optional": true
+    },
+    "cytoscape": {
+      "optional": true
+    },
+    "cytoscape-fcose": {
+      "optional": true
+    },
+    "cytoscape-edgehandles": {
+      "optional": true
     }
   },
   "devDependencies": {
+    "cytoscape": "^3.35.0",
+    "cytoscape-edgehandles": "^4.0.1",
+    "cytoscape-fcose": "^2.2.0",
+    "lucide-react": "^0.544.0",
     "tsup": "^8.3.5",
     "typescript": "^5.9.3"
   },

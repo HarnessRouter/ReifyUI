@@ -432,7 +432,18 @@ the `ConnectPane` / `LogsPane` surfaces take an injected `client` (`getConnect`,
 `endpointUrl(path)`) bound to the host's API and auth; the graph transport is configured once
 with `configureVgraph(transport)`. Nothing in the package knows a host's API base.
 
-Stylesheets: `reifyui/styles/sheet.css`, `reifyui/styles/graph.css` (the panes; they render
+`SchemaCanvas` draws a graph's schema and edits it: types on a Cytoscape canvas, the type editor,
+new type, drag-to-connect, the edit draft with Save / Discard. Hand it a `graph`, or let it load
+one through an injected `client` (`kb` + `subgraph`); `liveGraph`, `draftStore`, `onSave` and
+`presence` plug in a realtime layer (`useGraphCollab` gives all four). Every word is in `strings`,
+the default look in `theme`, and `readOnly` leaves only the canvas. `CytoscapeCanvas`,
+`buildSchemaElements` and the icon catalog are exported too. cytoscape, cytoscape-fcose and
+cytoscape-edgehandles are optional peers that `reifyui/graph` never names, so an app that only
+shows Connect or Logs installs none of them; an app that draws the canvas installs them and adds
+`import 'reifyui/graph-cytoscape'` once (or calls `configureCytoscape` with its own imports).
+
+Stylesheets: `reifyui/styles/sheet.css`, `reifyui/styles/schema.css` (the schema canvas; it reads
+the host's tokens and base `.btn` / `.input` / `.pane-btn` controls), `reifyui/styles/graph.css` (the panes; they render
 their dialogs in the package's Modal, so also `reifyui/styles/preview.css`) and
 `reifyui/styles/mention.css` for `MentionInput`, the field that holds people, columns and files
 as pills with a menu at the caret.

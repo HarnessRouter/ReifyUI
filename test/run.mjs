@@ -20,7 +20,8 @@ await build({
   platform: 'node',
   jsx: 'automatic',
   outExtension: { '.js': '.mjs' },
-  external: ['react', 'react-dom', 'react/*', 'react-dom/*', 'node:*', 'highlight.js', 'highlight.js/*', 'mermaid', 'echarts', 'echarts/*', 'yjs', 'yjs/*', '@hocuspocus/*', 'lucide-react', 'react-file-icon'],
+  external: ['react', 'react-dom', 'react/*', 'react-dom/*', 'node:*', 'highlight.js', 'highlight.js/*', 'mermaid', 'echarts', 'echarts/*', 'yjs', 'yjs/*', '@hocuspocus/*', 'lucide-react', 'react-file-icon',
+             'cytoscape', 'cytoscape-fcose', 'cytoscape-edgehandles'],
   logLevel: 'warning',
 });
 const r = spawnSync(process.execPath, ['--test', ...files.map((f) => join(out, f.replace(/\.m?jsx?$/, '.mjs')))], { stdio: 'inherit' });
