@@ -27,7 +27,9 @@ export default defineConfig({
            'agent-chat': 'src/agent-chat/index.js', tree: 'src/tree/index.js',
            // reifyui/graph never names cytoscape; an app that draws the canvas imports this entry,
            // which imports cytoscape + its two extensions and registers them.
-           'graph-cytoscape': 'src/graph/cytoscape.js' },
+           'graph-cytoscape': 'src/graph/cytoscape.js',
+           // the schema layout and its check alone (pure functions): placing a schema needs no canvas or editor
+           'graph-layout': 'src/graph/layout.js' },
   format: ['esm', 'cjs'],
   target: 'es2020',
   platform: 'browser',
@@ -39,5 +41,5 @@ export default defineConfig({
   esbuildOptions(options) {
     options.jsx = 'automatic';
   },
-  onSuccess: 'cp src/index.d.ts dist/index.d.ts && cp src/slides/index.d.ts dist/slides.d.ts && cp src/harness/index.d.ts dist/harness.d.ts && cp src/chart/index.d.ts dist/chart.d.ts && cp src/collab/index.d.ts dist/collab.d.ts && cp src/sheet/index.d.ts dist/sheet.d.ts && cp src/sheet/doc.d.ts dist/sheet-doc.d.ts && cp src/graph/index.d.ts dist/graph.d.ts && cp src/agent-chat/index.d.ts dist/agent-chat.d.ts && cp src/tree/index.d.ts dist/tree.d.ts && cp src/graph/cytoscape.d.ts dist/graph-cytoscape.d.ts',
+  onSuccess: 'cp src/index.d.ts dist/index.d.ts && cp src/slides/index.d.ts dist/slides.d.ts && cp src/harness/index.d.ts dist/harness.d.ts && cp src/chart/index.d.ts dist/chart.d.ts && cp src/collab/index.d.ts dist/collab.d.ts && cp src/sheet/index.d.ts dist/sheet.d.ts && cp src/sheet/doc.d.ts dist/sheet-doc.d.ts && cp src/graph/index.d.ts dist/graph.d.ts && cp src/agent-chat/index.d.ts dist/agent-chat.d.ts && cp src/tree/index.d.ts dist/tree.d.ts && cp src/graph/cytoscape.d.ts dist/graph-cytoscape.d.ts && cp src/graph/layout.d.ts dist/graph-layout.d.ts',
 });

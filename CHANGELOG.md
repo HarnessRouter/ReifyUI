@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.20.0
+
+- One schema layout for every app, in `reifyui/graph` and the new pure entry `reifyui/graph-layout` (no React, no
+  canvas). app.contextualgraph.ai, the AgentStudio studio and the HarnessRouter console each had their own copy; they
+  now import this one.
+  - `placeUnsavedTypes` (the rule app.contextualgraph.ai shipped): a type with no saved position takes its place in
+    the whole schema's arrangement. Each connected group goes around its most-linked type, and the groups are packed
+    with the biggest in the middle. `buildSchemaElements` uses it instead of one big circle.
+  - Links between busy pairs get room (`schemaSpread`): a link's length grows with the most links between any two
+    types. A schema with one link per pair is laid out exactly as before.
+  - Retired template defaults (`RETIRED_POSITIONS`, `schemaPlacement`): a stored position that is still exactly the
+    ContextualGraph `agent_memory` template's old grid value counts as unsaved. It is drawn by the rule, centred where
+    that template's types sat. Nothing is written back; Save still persists only what a person dragged.
+  - A type's links to itself (`aimLoops`) go out into its free side, each in its own direction, never toward its own
+    name (`CytoscapeCanvas` styles `edge[loopDir]`).
+  - `untangle` / `sizesAt`: the check a schema drawing is held to (no link under a type it doesn't join, no name on a
+    type or another name).
+- `SchemaCanvas` (the studio's schema editor as a shared component, behaviour unchanged) and its helpers are in
+  `reifyui/graph`.
+
 ## 0.19.1
 
 - The auth client sends the engine's person check (Cloudflare Turnstile) on the three doors that send mail, and

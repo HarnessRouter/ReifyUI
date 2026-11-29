@@ -203,3 +203,17 @@ test('aimLoops: a type with no other link fans its loops away from its name', ()
   assert.notEqual(dirs[0], dirs[1]);
   dirs.forEach((d) => assert.ok(d < 150 || d > 210));
 });
+
+test('reifyui/graph-layout: the layout and its check alone, as its own entry, typed', async () => {
+  const { readFileSync } = await import('node:fs');
+  const entry = await import('../src/graph/layout.js');
+  for (const name of ['placeUnsavedTypes', 'schemaPlacement', 'schemaSpread', 'aimLoops', 'footprint', 'RETIRED_POSITIONS',
+    'SCHEMA_NODE_SIZE', 'SCHEMA_SPREAD', 'FAN_STEP', 'untangle', 'sizesAt']) {
+    assert.ok(name in entry, name);
+  }
+  const src = readFileSync(new URL('../src/graph/layout.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /from '(react|\.\/SchemaCanvas|\.\/CytoscapeCanvas|\.\/iconCatalog)/, 'nothing but the layout and its check');
+  assert.match(readFileSync(new URL('../tsup.config.ts', import.meta.url), 'utf8'), /'graph-layout': 'src\/graph\/layout\.js'/);
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal(pkg.exports['./graph-layout'].types, './dist/graph-layout.d.ts');
+});

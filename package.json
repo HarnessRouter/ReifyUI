@@ -1,6 +1,6 @@
 {
   "name": "reifyui",
-  "version": "0.19.1",
+  "version": "0.20.0",
   "description": "The open-source rendering & interaction layer for agentic applications. Stream and render any agent's output as polished, application-native UI — model-agnostic, framework-agnostic, design-system-native. The foundation for building generative-UI and agent products.",
   "keywords": [
     "react",
@@ -79,6 +79,11 @@
       "import": "./dist/graph-cytoscape.js",
       "require": "./dist/graph-cytoscape.cjs"
     },
+    "./graph-layout": {
+      "types": "./dist/graph-layout.d.ts",
+      "import": "./dist/graph-layout.js",
+      "require": "./dist/graph-layout.cjs"
+    },
     "./agent-chat": {
       "types": "./dist/agent-chat.d.ts",
       "import": "./dist/agent-chat.js",
@@ -117,6 +122,9 @@
       ],
       "graph-cytoscape": [
         "dist/graph-cytoscape.d.ts"
+      ],
+      "graph-layout": [
+        "dist/graph-layout.d.ts"
       ],
       "agent-chat": [
         "dist/agent-chat.d.ts"
