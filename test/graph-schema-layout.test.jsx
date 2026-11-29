@@ -217,3 +217,17 @@ test('reifyui/graph-layout: the layout and its check alone, as its own entry, ty
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   assert.equal(pkg.exports['./graph-layout'].types, './dist/graph-layout.d.ts');
 });
+
+// ContextualGraph's agent_memory template stores these as its types' positions from 0.20 on (templates.py); its own
+// test pins the same nine, so a change to the rule on either side fails a test until both move together.
+test('agent_memory as the rule draws it: the nine places ContextualGraph’s template stores', () => {
+  const pos = vertexPositions(drawn(memory));
+  assert.deepEqual(Object.fromEntries([...pos].sort(([a], [b]) => (a < b ? -1 : 1))), {
+    Entity: { x: 620, y: 400 }, Episode: { x: 724, y: 148 }, Fact: { x: 872, y: 296 }, Link: { x: 368, y: 296 },
+    Note: { x: 872, y: 504 }, Procedure: { x: 516, y: 652 }, Profile: { x: 516, y: 148 }, Record: { x: 724, y: 652 },
+    Summary: { x: 368, y: 504 },
+  });
+  // stored as they are, the same picture: every one saved, none moved
+  const stored = { ...memory, vertex_types: memory.vertex_types.map((v) => ({ ...v, ui: { position: pos.get(v.label) } })) };
+  assert.deepEqual(vertexPositions(drawn(stored)), pos);
+});
