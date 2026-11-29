@@ -238,6 +238,42 @@ export const DEFAULT_SWATCHES: readonly string[];
 export const DEFAULT_CANVAS_BACKGROUND: string;
 export const DEFAULT_EDGE_COLOR: string;
 
+// ── Where a schema's types go: ONE rule for every app's schema drawing (schemaLayout.js) ──────────────────────
+export interface SchemaPoint { x: number; y: number }
+/** A type's stored position read for the drawing: keep it (`saved`), or lay it out by the rule because it is still on
+ *  a retired template default (`was`); `frame` is that template's default for the type, whatever its position now. */
+export interface SchemaPlacement { saved: SchemaPoint | null; was: SchemaPoint | null; frame: SchemaPoint | null }
+/** The canvas draws every type as a disc this many pixels across. */
+export const SCHEMA_NODE_SIZE: number;
+/** How much longer than the base estimate a schema link is where no two types share more than one link. */
+export const SCHEMA_SPREAD: number;
+/** The canvas's step between two links that join the same two types. */
+export const FAN_STEP: number;
+/** Saved positions that were a template's default and no longer are (by type name): drawn by the rule. */
+export const RETIRED_POSITIONS: Readonly<Record<string, SchemaPoint>>;
+/** What a type with this name takes up: its disc's radius, and the disc with its name under it (w wide, h tall). */
+export function footprint(caption: string, size?: number): { r: number; w: number; h: number };
+/** How far apart a schema's types go: SCHEMA_SPREAD, widened by the most links between any two types. */
+export function schemaSpread(nodes: { w: number; h: number }[], edges: { source: string; target: string }[]): number;
+export function schemaPlacement(label: string, position: SchemaPoint | null | undefined): SchemaPlacement;
+/** Model coordinates for the types with no saved position (and those still on a retired default), each in the whole
+ *  schema's arrangement; a saved type is never moved or returned. Deterministic for a schema. */
+export function placeUnsavedTypes(
+  types: { id: string; caption?: string; saved?: SchemaPoint | null; was?: SchemaPoint | null; frame?: SchemaPoint | null }[],
+  links: { source: string; target: string }[],
+  o?: { spread?: number; size?: number },
+): Map<string, SchemaPoint>;
+/** Aims each type's links to itself into its free side (sets data.loopDir and data.loopSweep in place). */
+export function aimLoops<T extends CytoscapeElement[]>(elements: T): T;
+/** The canvas's sizes at k times (sizesAt(1) is the canvas at 100%). */
+export function sizesAt(k: number): { r: number; font: number; nodeText: number; edgeText: number };
+/** The check a schema drawing is held to: links that would pass under a type, names on types or on other names. */
+export function untangle(
+  nodes: { id: string; x: number; y: number; caption: string }[],
+  edges: { id: string; source: string; target: string; caption: string }[],
+  s: { r: number; font: number; nodeText: number; edgeText: number },
+): { bows: Map<string, number>; clashes: number };
+
 // ── Icons ───────────────────────────────────────────────────────────────────
 
 /** A Lucide icon by name (PascalCase or kebab-case), or the "HTTP" text glyph; null when unknown. */

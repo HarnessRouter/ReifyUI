@@ -3,7 +3,8 @@
 // channel's newer-only rule, how a failure is said, and the per-change save.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSchemaElements, circlePos, DEFAULT_EDGE_COLOR } from '../src/graph/schemaElements.js';
+import { buildSchemaElements, DEFAULT_EDGE_COLOR } from '../src/graph/schemaElements.js';
+import { placeUnsavedTypes } from '../src/graph/schemaLayout.js';
 import { colorFor, LABEL_COLORS } from '../src/graph/labelColors.js';
 import {
   draftHasContent, normalizeEdgeLabel, FIELD_NAME, positionDraftWriter, pendingEdits, positionsToSave,
@@ -25,11 +26,12 @@ const GRAPH = {
 };
 const byId = (els) => Object.fromEntries(els.map((e) => [e.data.id, e]));
 
-test('buildSchemaElements: one node per vertex type, saved positions verbatim, the circle for the rest', () => {
+test('buildSchemaElements: one node per vertex type, saved positions verbatim, the shared rule for the rest', () => {
   const els = buildSchemaElements(GRAPH, null, null);
   const m = byId(els);
   assert.deepEqual(m.Person.position, { x: 10.4, y: -20 }, 'saved coordinates render verbatim, never rounded or compacted');
-  assert.deepEqual(m.Company.position, circlePos(1, 2));
+  const links = [{ source: 'Person', target: 'Company' }, { source: 'Person', target: 'Person' }];
+  assert.deepEqual(m.Company.position, placeUnsavedTypes([{ id: 'Person', caption: 'Person', saved: { x: 10.4, y: -20 } }, { id: 'Company', caption: 'Company', saved: null }], links).get('Company'));
   assert.equal(m.Person.grabbable, true);
   assert.equal(m.Person.data.kind, 'vertex');
   assert.equal(m.Person.data.caption, 'Person');

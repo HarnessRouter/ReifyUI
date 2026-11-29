@@ -3,6 +3,7 @@
 // and thumbnail generator also import it from). Pure: no canvas, no React.
 import { colorFor } from './labelColors.js';
 import { getIconUrl } from './iconCatalog.jsx';
+import { aimLoops, placeUnsavedTypes, schemaPlacement } from './schemaLayout.js';
 
 /** The color swatches the type editor offers, in order (the first is a new type's color). */
 export const DEFAULT_SWATCHES = [
@@ -14,7 +15,8 @@ export const DEFAULT_CANVAS_BACKGROUND = '#FAFBFD';
 /** A link type's line color when it has no saved one. */
 export const DEFAULT_EDGE_COLOR = '#94A3B8';
 
-// Initial schema layout for vertex types with no saved ui.position: a circle.
+// The placement before 0.20 for vertex types with no saved ui.position: one circle. Kept exported for callers that
+// imported it; buildSchemaElements now places them by the shared rule (schemaLayout.js).
 export function circlePos(idx, n) {
   const R = 90 + n * 26;
   const a = (2 * Math.PI * idx) / Math.max(1, n) - Math.PI / 2;
@@ -26,8 +28,11 @@ export function circlePos(idx, n) {
 // unsaved color/icon + connection add/remove edits so the canvas previews the
 // pending schema change before Save.
 //
-// Positions render VERBATIM from persisted ui.position (circle fallback for
-// nodes that have none). A render-layer "compaction" pass (uniform scale
+// Positions render VERBATIM from persisted ui.position. A type with none, or
+// with a retired template default (schemaLayout.js rule 7), takes its place in
+// the whole schema's arrangement (placeUnsavedTypes), computed here from the
+// PERSISTED schema only and never written back: Save persists only the
+// mouse-up drafts. A type's links to itself are aimed into its free side. A render-layer "compaction" pass (uniform scale
 // toward the centroid for sparse layouts) used to sit here — it corrupted
 // data: the save path harvested the RENDERED coordinates, so every save
 // persisted another compaction pass and the whole layout crept toward the
@@ -42,10 +47,24 @@ export function buildSchemaElements(graph, posDrafts, typeDrafts, opts) {
   const drafts = typeDrafts || {};
   const elements = [];
   const vts = graph.vertex_types || graph.node_types || [];
-  const savedPos = {};
-  vts.forEach((vt, idx) => {
+  const links = [];
+  (graph.edge_types || []).forEach((et) => (et.connections || []).forEach((c) => {
+    if (c && c.from_type && c.to_type) links.push({ source: c.from_type, target: c.to_type });
+  }));
+  const placement = new Map(vts.map((vt) => {
     const label = vt.label || vt.name;
-    savedPos[label] = (vt.ui && vt.ui.position) || circlePos(idx, vts.length);
+    return [label, schemaPlacement(label, vt.ui && vt.ui.position)];
+  }));
+  const placed = placeUnsavedTypes(vts.map((vt) => {
+    const label = vt.label || vt.name;
+    return { id: label, caption: label, ...placement.get(label) };
+  }), links);
+  const savedPos = {};
+  vts.forEach((vt) => {
+    const label = vt.label || vt.name;
+    // a stored value that is not a usable point still renders verbatim, as before
+    const kept = placement.get(label).saved || (vt.ui && vt.ui.position && !placement.get(label).was ? vt.ui.position : null);
+    savedPos[label] = kept || placed.get(label);
   });
   vts.forEach((vt) => {
     const label = vt.label || vt.name;
@@ -83,5 +102,5 @@ export function buildSchemaElements(graph, posDrafts, typeDrafts, opts) {
       });
     });
   });
-  return elements;
+  return aimLoops(elements);
 }

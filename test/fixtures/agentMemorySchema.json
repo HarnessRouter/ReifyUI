@@ -1,0 +1,307 @@
+{
+ "note": "ContextualGraph templates.py agent_memory as of 11-28 (labels, the old grid positions, every connection); colors/icons left out",
+ "vertex_types": [
+  {
+   "label": "Episode",
+   "ui": {
+    "position": {
+     "x": 200,
+     "y": 120
+    }
+   }
+  },
+  {
+   "label": "Note",
+   "ui": {
+    "position": {
+     "x": 620,
+     "y": 120
+    }
+   }
+  },
+  {
+   "label": "Entity",
+   "ui": {
+    "position": {
+     "x": 200,
+     "y": 400
+    }
+   }
+  },
+  {
+   "label": "Fact",
+   "ui": {
+    "position": {
+     "x": 620,
+     "y": 400
+    }
+   }
+  },
+  {
+   "label": "Link",
+   "ui": {
+    "position": {
+     "x": 1040,
+     "y": 120
+    }
+   }
+  },
+  {
+   "label": "Summary",
+   "ui": {
+    "position": {
+     "x": 1040,
+     "y": 400
+    }
+   }
+  },
+  {
+   "label": "Profile",
+   "ui": {
+    "position": {
+     "x": 200,
+     "y": 680
+    }
+   }
+  },
+  {
+   "label": "Procedure",
+   "ui": {
+    "position": {
+     "x": 620,
+     "y": 680
+    }
+   }
+  },
+  {
+   "label": "Record",
+   "ui": {
+    "position": {
+     "x": 1040,
+     "y": 680
+    }
+   }
+  }
+ ],
+ "edge_types": [
+  {
+   "label": "SUBJECT",
+   "connections": [
+    {
+     "from_type": "Fact",
+     "to_type": "Entity"
+    }
+   ]
+  },
+  {
+   "label": "OBJECT",
+   "connections": [
+    {
+     "from_type": "Fact",
+     "to_type": "Entity"
+    }
+   ]
+  },
+  {
+   "label": "CONTRADICTS",
+   "connections": [
+    {
+     "from_type": "Fact",
+     "to_type": "Fact"
+    }
+   ]
+  },
+  {
+   "label": "CLOSED_BY",
+   "connections": [
+    {
+     "from_type": "Fact",
+     "to_type": "Fact"
+    }
+   ]
+  },
+  {
+   "label": "ABOUT",
+   "connections": [
+    {
+     "from_type": "Fact",
+     "to_type": "Entity"
+    },
+    {
+     "from_type": "Note",
+     "to_type": "Entity"
+    },
+    {
+     "from_type": "Episode",
+     "to_type": "Entity"
+    },
+    {
+     "from_type": "Procedure",
+     "to_type": "Entity"
+    },
+    {
+     "from_type": "Link",
+     "to_type": "Entity"
+    },
+    {
+     "from_type": "Record",
+     "to_type": "Entity"
+    },
+    {
+     "from_type": "Summary",
+     "to_type": "Entity"
+    },
+    {
+     "from_type": "Profile",
+     "to_type": "Entity"
+    }
+   ]
+  },
+  {
+   "label": "SAID",
+   "connections": [
+    {
+     "from_type": "Entity",
+     "to_type": "Fact"
+    }
+   ]
+  },
+  {
+   "label": "DERIVED_FROM",
+   "connections": [
+    {
+     "from_type": "Fact",
+     "to_type": "Episode"
+    },
+    {
+     "from_type": "Fact",
+     "to_type": "Note"
+    },
+    {
+     "from_type": "Summary",
+     "to_type": "Episode"
+    },
+    {
+     "from_type": "Procedure",
+     "to_type": "Episode"
+    },
+    {
+     "from_type": "Note",
+     "to_type": "Note"
+    },
+    {
+     "from_type": "Record",
+     "to_type": "Note"
+    },
+    {
+     "from_type": "Record",
+     "to_type": "Episode"
+    }
+   ]
+  },
+  {
+   "label": "SUPERSEDES",
+   "connections": [
+    {
+     "from_type": "Fact",
+     "to_type": "Fact"
+    },
+    {
+     "from_type": "Note",
+     "to_type": "Note"
+    },
+    {
+     "from_type": "Episode",
+     "to_type": "Episode"
+    },
+    {
+     "from_type": "Entity",
+     "to_type": "Entity"
+    },
+    {
+     "from_type": "Link",
+     "to_type": "Link"
+    },
+    {
+     "from_type": "Summary",
+     "to_type": "Summary"
+    },
+    {
+     "from_type": "Profile",
+     "to_type": "Profile"
+    },
+    {
+     "from_type": "Procedure",
+     "to_type": "Procedure"
+    },
+    {
+     "from_type": "Record",
+     "to_type": "Record"
+    }
+   ]
+  },
+  {
+   "label": "SUMMARIZES",
+   "connections": [
+    {
+     "from_type": "Summary",
+     "to_type": "Episode"
+    }
+   ]
+  },
+  {
+   "label": "PART_OF",
+   "connections": [
+    {
+     "from_type": "Note",
+     "to_type": "Note"
+    },
+    {
+     "from_type": "Record",
+     "to_type": "Note"
+    },
+    {
+     "from_type": "Record",
+     "to_type": "Record"
+    },
+    {
+     "from_type": "Episode",
+     "to_type": "Episode"
+    }
+   ]
+  },
+  {
+   "label": "REFERENCES",
+   "connections": [
+    {
+     "from_type": "Fact",
+     "to_type": "Entity"
+    },
+    {
+     "from_type": "Note",
+     "to_type": "Note"
+    },
+    {
+     "from_type": "Note",
+     "to_type": "Fact"
+    },
+    {
+     "from_type": "Record",
+     "to_type": "Record"
+    },
+    {
+     "from_type": "Fact",
+     "to_type": "Fact"
+    },
+    {
+     "from_type": "Record",
+     "to_type": "Note"
+    },
+    {
+     "from_type": "Record",
+     "to_type": "Entity"
+    }
+   ]
+  }
+ ]
+}

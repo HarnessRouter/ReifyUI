@@ -27,5 +27,10 @@ export { LABEL_COLORS, colorFor } from './labelColors.js';
 export {
   buildSchemaElements, DEFAULT_SWATCHES, DEFAULT_CANVAS_BACKGROUND, DEFAULT_EDGE_COLOR,
 } from './schemaElements.js';
+export {
+  placeUnsavedTypes, schemaPlacement, schemaSpread, aimLoops, footprint, RETIRED_POSITIONS,
+  SCHEMA_NODE_SIZE, SCHEMA_SPREAD, FAN_STEP,
+} from './schemaLayout.js';
+export { untangle, sizesAt } from './untangle.js';
 export { IconByName, searchIcons, getIconUrl, iconKeys } from './iconCatalog.jsx';
 export { I, Icon } from './icons.jsx';

@@ -304,6 +304,17 @@ const STYLE = [
     },
   },
   {
+    // A type's link to itself, aimed into its own free side (schemaLayout.js aimLoops): each loop in its own
+    // direction, so none sits inside another, and its name level, beyond the loop.
+    selector: 'edge[loopDir]',
+    style: {
+      'loop-direction': 'data(loopDir)',
+      'loop-sweep': 'data(loopSweep)',
+      'control-point-step-size': 52,
+      'text-rotation': 'none',
+    },
+  },
+  {
     // Draft (not-yet-saved) schema connection — dashed + brand tint so the
     // pending edge reads as a preview until the user clicks Save.
     selector: 'edge.preview',

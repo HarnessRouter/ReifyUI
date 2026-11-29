@@ -1,0 +1,369 @@
+{
+ "vertex_types": [
+  {
+   "label": "CommunityLink"
+  },
+  {
+   "label": "CommunityProfile"
+  },
+  {
+   "label": "Affiliation"
+  },
+  {
+   "label": "Institution"
+  },
+  {
+   "label": "CommunityRole"
+  },
+  {
+   "label": "UniqueValue"
+  },
+  {
+   "label": "Project"
+  },
+  {
+   "label": "ProjectHarness"
+  },
+  {
+   "label": "ProjectMetric"
+  },
+  {
+   "label": "SocialPost"
+  },
+  {
+   "label": "SignalEntry"
+  },
+  {
+   "label": "ReferralLink"
+  },
+  {
+   "label": "ForumTopic"
+  },
+  {
+   "label": "ForumPost"
+  },
+  {
+   "label": "Label"
+  },
+  {
+   "label": "TopicVote"
+  },
+  {
+   "label": "Solution"
+  },
+  {
+   "label": "IntakeSignal"
+  },
+  {
+   "label": "RoadmapItem"
+  },
+  {
+   "label": "Mention"
+  },
+  {
+   "label": "AmbassadorTerm"
+  },
+  {
+   "label": "Club"
+  },
+  {
+   "label": "Event"
+  },
+  {
+   "label": "EventProposal"
+  },
+  {
+   "label": "Participation"
+  },
+  {
+   "label": "RoleGrant"
+  },
+  {
+   "label": "RoleInvite"
+  },
+  {
+   "label": "Team"
+  },
+  {
+   "label": "TeamInvite"
+  },
+  {
+   "label": "Submission"
+  },
+  {
+   "label": "Award"
+  },
+  {
+   "label": "Score"
+  },
+  {
+   "label": "Vote"
+  },
+  {
+   "label": "AwardClaim"
+  },
+  {
+   "label": "AwardWin"
+  },
+  {
+   "label": "EventBlock"
+  },
+  {
+   "label": "Attendance"
+  },
+  {
+   "label": "Announcement"
+  },
+  {
+   "label": "DiscordChannel"
+  }
+ ],
+ "edge_types": [
+  {
+   "label": "PROJECT_MEMBER",
+   "connections": [
+    {
+     "from_type": "CommunityProfile",
+     "to_type": "Project"
+    }
+   ]
+  },
+  {
+   "label": "PROJECT_LABEL",
+   "connections": [
+    {
+     "from_type": "Project",
+     "to_type": "Label"
+    }
+   ]
+  },
+  {
+   "label": "TOPIC_LABEL",
+   "connections": [
+    {
+     "from_type": "ForumTopic",
+     "to_type": "Label"
+    }
+   ]
+  },
+  {
+   "label": "CLUB_ROLE",
+   "connections": [
+    {
+     "from_type": "CommunityProfile",
+     "to_type": "Club"
+    }
+   ]
+  },
+  {
+   "label": "ON_TEAM",
+   "connections": [
+    {
+     "from_type": "Participation",
+     "to_type": "Team"
+    }
+   ]
+  },
+  {
+   "label": "SUBMISSION_ANSWERS",
+   "connections": [
+    {
+     "from_type": "Submission",
+     "to_type": "ForumTopic"
+    }
+   ]
+  },
+  {
+   "label": "IN_EVENT",
+   "connections": [
+    {
+     "from_type": "Team",
+     "to_type": "Event"
+    },
+    {
+     "from_type": "Participation",
+     "to_type": "Event"
+    },
+    {
+     "from_type": "Submission",
+     "to_type": "Event"
+    },
+    {
+     "from_type": "Award",
+     "to_type": "Event"
+    },
+    {
+     "from_type": "EventBlock",
+     "to_type": "Event"
+    },
+    {
+     "from_type": "EventProposal",
+     "to_type": "Event"
+    },
+    {
+     "from_type": "RoleGrant",
+     "to_type": "Event"
+    },
+    {
+     "from_type": "RoleInvite",
+     "to_type": "Event"
+    }
+   ]
+  },
+  {
+   "label": "OF_PROJECT",
+   "connections": [
+    {
+     "from_type": "Submission",
+     "to_type": "Project"
+    },
+    {
+     "from_type": "EventBlock",
+     "to_type": "Project"
+    },
+    {
+     "from_type": "ForumTopic",
+     "to_type": "Project"
+    },
+    {
+     "from_type": "ProjectHarness",
+     "to_type": "Project"
+    }
+   ]
+  },
+  {
+   "label": "ENTERED",
+   "connections": [
+    {
+     "from_type": "CommunityProfile",
+     "to_type": "Participation"
+    }
+   ]
+  },
+  {
+   "label": "BY_TEAM",
+   "connections": [
+    {
+     "from_type": "Submission",
+     "to_type": "Team"
+    }
+   ]
+  },
+  {
+   "label": "WON",
+   "connections": [
+    {
+     "from_type": "Submission",
+     "to_type": "Award"
+    }
+   ]
+  },
+  {
+   "label": "FOR_INSTITUTION",
+   "connections": [
+    {
+     "from_type": "Event",
+     "to_type": "Institution"
+    }
+   ]
+  },
+  {
+   "label": "HOSTED_BY",
+   "connections": [
+    {
+     "from_type": "Event",
+     "to_type": "Club"
+    }
+   ]
+  },
+  {
+   "label": "AT_INSTITUTION",
+   "connections": [
+    {
+     "from_type": "Club",
+     "to_type": "Institution"
+    }
+   ]
+  },
+  {
+   "label": "AFFILIATED",
+   "connections": [
+    {
+     "from_type": "CommunityProfile",
+     "to_type": "Institution"
+    }
+   ]
+  },
+  {
+   "label": "IN_TOPIC",
+   "connections": [
+    {
+     "from_type": "ForumPost",
+     "to_type": "ForumTopic"
+    }
+   ]
+  },
+  {
+   "label": "OF_SUBMISSION",
+   "connections": [
+    {
+     "from_type": "Score",
+     "to_type": "Submission"
+    }
+   ]
+  },
+  {
+   "label": "FOR_AWARD",
+   "connections": [
+    {
+     "from_type": "AwardClaim",
+     "to_type": "Award"
+    }
+   ]
+  },
+  {
+   "label": "CREDITED",
+   "connections": [
+    {
+     "from_type": "CommunityProfile",
+     "to_type": "RoadmapItem"
+    }
+   ]
+  },
+  {
+   "label": "TO_TEAM",
+   "connections": [
+    {
+     "from_type": "TeamInvite",
+     "to_type": "Team"
+    }
+   ]
+  },
+  {
+   "label": "FOR_ENTRANT",
+   "connections": [
+    {
+     "from_type": "TeamInvite",
+     "to_type": "Participation"
+    }
+   ]
+  },
+  {
+   "label": "HELD_BY",
+   "connections": [
+    {
+     "from_type": "RoleGrant",
+     "to_type": "CommunityProfile"
+    },
+    {
+     "from_type": "AmbassadorTerm",
+     "to_type": "CommunityProfile"
+    },
+    {
+     "from_type": "CommunityRole",
+     "to_type": "CommunityProfile"
+    }
+   ]
+  }
+ ]
+}
