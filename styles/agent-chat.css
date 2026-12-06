@@ -99,7 +99,16 @@
 .uac-md.is-streaming .uac-plain::after,
 .uac-md.is-streaming > div:last-child > :last-child:not(pre):not(ul):not(ol):not(table)::after {
   content: ''; display: inline-block; width: 3.4em; height: 1.25em; margin-left: -3.4em; vertical-align: text-bottom;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--_bg) 0%, transparent), var(--_bg) 92%); pointer-events: none; }
+  background: linear-gradient(90deg, color-mix(in srgb, var(--_bg) 0%, transparent), var(--_bg) 92%); pointer-events: none;
+  opacity: 0; transition: opacity .5s ease .45s; }
+/* The fade shows only while words are arriving (is-catching-up: what is shown is behind what has come). On is-streaming
+   alone it lay over the last words for the whole running turn, so a turn that was only waiting (on a tool, on a render)
+   kept its newest words half-erased for minutes (HarnessRouter console, 12-05). Once nothing new has come it goes within
+   about a second and the line is solid; the working line says the turn is still going. */
+.uac-md.is-catching-up > :last-child:not(pre):not(ul):not(ol):not(table):not(div)::after,
+.uac-md.is-catching-up > :is(ul, ol):last-child > li:last-child::after,
+.uac-md.is-catching-up .uac-plain::after,
+.uac-md.is-catching-up > div:last-child > :last-child:not(pre):not(ul):not(ol):not(table)::after { opacity: 1; transition: opacity .12s ease; }
 
 /* ── the live line and the mark ──────────────────────────────────────────────────────────────── */
 .uac-working { display: inline-flex; align-items: center; gap: 7px; min-height: 26px; max-width: 100%; font-size: 13px; color: var(--_mute); }
