@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.1
+
+- agent-chat: the fade over the newest words of a streamed reply shows only while words are arriving
+  (`.uac-md.is-catching-up`). It was keyed to `is-streaming`, which stays on for the whole running turn, so a turn
+  that was only waiting (on a tool, on a render) kept its last words half-faded for minutes. Once nothing new has
+  come, the fade goes within about a second (.45 s, then .5 s) and the line is solid. Reduced motion is unchanged:
+  no fade at all. `styles/agent-chat.css` only.
+
 ## 0.20.0
 
 - One schema layout for every app, in `reifyui/graph` and the new pure entry `reifyui/graph-layout` (no React, no
