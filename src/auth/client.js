@@ -160,6 +160,8 @@ export async function switchOrg(orgId) {
   const current = getSession();
   if (!current) throw new Error('not authenticated');
   const body = await authPost('/v1/auth/switch-org', { org_id: orgId }, current.token);
+  // the person may have logged out, or signed in again, while this was asked: never write over that
+  if (getToken() !== current.token) throw new Error('Your session changed. Sign in again.');
   const next = { ...current, token: body.token, orgId: body.org_id };
   setSession(next);
   return next;
@@ -174,11 +176,12 @@ export async function refreshToken() {
       method: 'POST',
       headers: { authorization: `Bearer ${cur.token}` },
     });
-    if (res.status === 401) { handleAuthExpired(); return false; }
+    if (res.status === 401) { handleAuthExpired(cur.token); return false; }
     if (!res.ok) return false;
     const body = await res.json();
     const now = getSession();
-    if (body?.token && now) setSession({ ...now, token: body.token });
+    // only into the session this refresh was asked for: not one that was logged out, switched or signed in anew
+    if (body?.token && now?.token === cur.token) setSession({ ...now, token: body.token });
     return true;
   } catch {
     return false; // offline, keep the session and retry later
@@ -186,8 +189,11 @@ export async function refreshToken() {
 }
 
 let redirecting = false;
-/** The token is dead: clear the session and land on the login route. */
-export function handleAuthExpired() {
+/** The token is dead: clear the session and land on the login route. `usedToken` is the token the refused
+ *  call carried: when another session is stored by now, that one is not dead and stays. */
+export function handleAuthExpired(usedToken) {
+  const stored = getToken();
+  if (usedToken !== undefined && stored && stored !== usedToken) return;
   if (redirecting) return;
   redirecting = true;
   clearSession();
@@ -195,8 +201,54 @@ export function handleAuthExpired() {
   setTimeout(() => { redirecting = false; }, 500);
 }
 
-export function logout() {
+// Logging out ends the session at the engine too, within LOGOUT_MS in all: one call, and one more when the first is
+// not confirmed. A session that can't be confirmed as ended is said on the login form (signOutUnconfirmed).
+const LOGOUT_MS = 3000;
+const LOGOUT_FIRST_MS = 1500;
+const LOGOUT_PAUSE_MS = 250;
+let unconfirmed = false;
+
+/** Whether the last log out on this page was not confirmed by the engine. AuthForm says so; a new session clears it. */
+export function signOutUnconfirmed() { return unconfirmed && !getSession(); }
+
+/** One try. True: this session is over (200), was over already (401), or is of a kind that has none to end (403). */
+async function endSession(token, ms) {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), ms);
+  try {
+    const res = await fetch(`${_cfg.engine}/v1/auth/logout`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}` },
+      keepalive: true,
+      signal: stop.signal,
+    });
+    return res.status === 200 || res.status === 401 || res.status === 403;
+  } catch {
+    return false; // offline, or no answer in time
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Log out: this browser first, then this one session at the engine (the person's others go on), then the login
+ *  route, whatever the engine answered. The token is kept in memory for the call only. */
+export async function logout() {
+  const token = getToken();
+  unconfirmed = false;
   clearSession();
+  if (token) {
+    const until = Date.now() + LOGOUT_MS;
+    let ended = await endSession(token, LOGOUT_FIRST_MS);
+    if (!ended) {
+      await new Promise((r) => { setTimeout(r, LOGOUT_PAUSE_MS); });
+      ended = await endSession(token, Math.max(1, until - Date.now()));
+    }
+    if (getSession()) return; // signed in again meanwhile: leave the person where they are
+    if (!ended) {
+      unconfirmed = true;
+      window.dispatchEvent(new CustomEvent(SESSION_EVENT)); // a login form already on screen reads it now
+    }
+  }
   window.location.hash = _cfg.loginHash;
 }
 
@@ -206,7 +258,7 @@ export async function authFetch(url, init = {}) {
   const token = getToken();
   if (token) headers.set('authorization', `Bearer ${token}`);
   const res = await fetch(url, { ...init, headers });
-  if (res.status === 401) handleAuthExpired();
+  if (res.status === 401) handleAuthExpired(token);
   return res;
 }
 
