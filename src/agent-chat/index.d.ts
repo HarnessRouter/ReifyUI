@@ -230,6 +230,8 @@ export interface ArtifactPanelProps {
   officePdfUrl?: (url: string) => string;
   parseWorkbook?: (buf: ArrayBuffer) => Promise<{ name: string; filled: boolean; rows: unknown[][] }[]>;
   onDownload?: (url: string, name: string) => void;
+  /** show the server's own short message when a file or its PDF rendition does not load (default false) */
+  showServerError?: boolean;
   className?: string;
 }
 export function ArtifactPanel(props: ArtifactPanelProps): ReactElement | null;
@@ -255,7 +257,7 @@ export function FileCard(props: FileCardProps): ReactElement;
 export function FilePreview(props: {
   file: { url: string; name: string } | null; onClose?: () => void; fetchFile?: (url: string) => Promise<Response>;
   officePdfUrl?: (url: string) => string; renderMarkdown?: (text: string) => ReactNode;
-  parseWorkbook?: ArtifactPanelProps['parseWorkbook']; onDownload?: (url: string, name: string) => void; title?: string; before?: ReactNode;
+  parseWorkbook?: ArtifactPanelProps['parseWorkbook']; showServerError?: boolean; onDownload?: (url: string, name: string) => void; title?: string; before?: ReactNode;
   /** a control in the name's place in the header row (a file switcher) */
   nameSlot?: ReactNode;
 }): ReactElement;

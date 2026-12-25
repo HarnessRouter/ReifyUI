@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.18.7
+
+- `ArtifactPanel` takes `showServerError` too and hands it to the preview; the types of both name it.
+
+
 ## 0.18.6
 
 - `FilePreview`: a new prop, `showServerError` (off by default). When the file or its PDF rendition does not load and

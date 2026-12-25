@@ -168,7 +168,7 @@ export function FileSwitcher(props) {
 export function ArtifactPanel(props) {
   const {
     files = [], active, onSelect, onClose, overlay = false, label = 'Files in this conversation', turnLabel,
-    fetchFile, renderMarkdown, officePdfUrl, parseWorkbook, onDownload, className,
+    fetchFile, renderMarkdown, officePdfUrl, parseWorkbook, onDownload, showServerError, className,
   } = props;
   const ref = useRef(null);
   const cur = files.find((f) => f.key === active) || files[0] || null;
@@ -189,7 +189,8 @@ export function ArtifactPanel(props) {
       <div ref={ref} className={'uac-art' + (overlay ? ' is-overlay' : '') + (className ? ` ${className}` : '')}
         role={overlay ? 'dialog' : undefined} aria-modal={overlay ? 'true' : undefined} aria-label={overlay ? `Preview of ${cur.name}` : undefined}>
         <FilePreview key={cur.key} file={{ url: cur.url, name: cur.name }} onClose={onClose} nameSlot={switcher}
-          fetchFile={fetchFile} renderMarkdown={renderMarkdown} officePdfUrl={officePdfUrl} parseWorkbook={parseWorkbook} onDownload={onDownload} />
+          fetchFile={fetchFile} renderMarkdown={renderMarkdown} officePdfUrl={officePdfUrl} parseWorkbook={parseWorkbook} onDownload={onDownload}
+          showServerError={showServerError} />
       </div>
     </>
   );

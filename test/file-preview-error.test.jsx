@@ -50,3 +50,13 @@ test('both requests of the preview use it, and the general sentence stays', () =
   assert.match(src, /showServerError = false/);
   assert.equal(LOAD_FAILED, 'Could not load this file.');
 });
+
+test('ArtifactPanel hands showServerError on, and both types name it', () => {
+  const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+  const panel = read('src/agent-chat/artifacts.jsx');
+  assert.match(panel, /onDownload, showServerError, className,\s*\} = props/);
+  assert.match(panel, /<FilePreview [^>]*(?:=>[^>]*)*showServerError=\{showServerError\}/s);
+  const types = read('src/agent-chat/index.d.ts');
+  assert.match(types.match(/interface ArtifactPanelProps \{[\s\S]*?\n\}/)[0], /showServerError\?: boolean;/);
+  assert.match(types.match(/export function FilePreview\(props: \{[\s\S]*?\n?\}\)/)[0], /showServerError\?: boolean;/);
+});
