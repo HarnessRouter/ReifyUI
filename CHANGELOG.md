@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.20.2
+
+- `FilePreview`: a new prop, `showServerError` (off by default). When the file or its PDF rendition does not load and
+  the server answered in JSON, the preview shows the server's own short message (`error.message`, else `detail`) in
+  place of "Could not load this file." It is one line of plain text, at most 200 characters; anything else keeps the
+  general sentence. Turn it on only where every message those routes send is written for the person reading it.
+- A long word in that message wraps instead of running past the edge of a narrow panel (`styles/file.css`).
+
+- Auth: `logout` also ends the session at the engine, a late answer never writes over a newer session, and only a 200
+  or a 401 confirms the log out. The same as 0.13.16.
+
+
 ## 0.20.1
 
 - agent-chat: the fade over the newest words of a streamed reply shows only while words are arriving
