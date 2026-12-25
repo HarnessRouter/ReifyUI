@@ -6,6 +6,7 @@
   the server answered in JSON, the preview shows the server's own short message (`error.message`, else `detail`) in
   place of "Could not load this file." It is one line of plain text, at most 200 characters; anything else keeps the
   general sentence. Turn it on only where every message those routes send is written for the person reading it.
+- `ArtifactPanel` takes `showServerError` too and hands it to the preview; the types of both name it.
 - A long word in that message wraps instead of running past the edge of a narrow panel (`styles/file.css`).
 
 - Auth: `logout` also ends the session at the engine, a late answer never writes over a newer session, and only a 200
