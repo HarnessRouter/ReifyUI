@@ -522,8 +522,11 @@ export function personToken(door: 'register' | 'reset' | 'resend', engine: strin
 export const PERSON_CHECK_FAILED: string;
 export function switchOrg(orgId: string): Promise<unknown>;
 export function refreshToken(): Promise<unknown>;
-export function handleAuthExpired(): void;
-export function logout(): void;
+export function handleAuthExpired(usedToken?: string | null): void;
+/** Clears this browser, ends this one session at the engine (at most 3 s), then the login route. */
+export function logout(): Promise<void>;
+/** The last log out on this page was not confirmed by the engine (AuthForm says so). */
+export function signOutUnconfirmed(): boolean;
 export function authFetch(input: string, init?: RequestInit): Promise<Response>;
 export function fetchBalance(): Promise<unknown>;
 export const AuthForm: ComponentType<Record<string, unknown>>;

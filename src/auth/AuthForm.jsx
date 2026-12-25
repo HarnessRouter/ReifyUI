@@ -4,12 +4,15 @@
 // links. Product-agnostic: the caller passes its brand node (`brand`) and
 // product display name (`productName`); auth calls ride the shared client
 // (configureAuth must have run at boot).
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   login, register, googleSignIn, microsoftSignIn, requestPasswordReset, switchOrg,
+  signOutUnconfirmed, SESSION_EVENT,
 } from './client.js';
 import { GoogleButton, GOOGLE_ENABLED } from './GoogleButton.jsx';
 import { MicrosoftButton, MICROSOFT_ENABLED } from './MicrosoftButton.jsx';
+
+const SIGN_OUT_UNCONFIRMED = "You're signed out on this device. We couldn't confirm it on our side.";
 
 export function AuthForm({ onDone, subtitle, brand = null, productName = '' }) {
   const [mode, setMode] = useState('signin'); // signin | register | forgot
@@ -20,6 +23,14 @@ export function AuthForm({ onDone, subtitle, brand = null, productName = '' }) {
   const [busy, setBusy] = useState(false);
   const [choices, setChoices] = useState(null); // orgs, when the account has more than one
   const [resetSent, setResetSent] = useState(false);
+  const [unconfirmed, setUnconfirmed] = useState(signOutUnconfirmed); // the last log out was not confirmed
+
+  useEffect(() => {
+    const read = () => setUnconfirmed(signOutUnconfirmed());
+    read();
+    window.addEventListener(SESSION_EVENT, read);
+    return () => window.removeEventListener(SESSION_EVENT, read);
+  }, []);
 
   async function enter(orgId) {
     const session = await switchOrg(orgId);
@@ -118,6 +129,9 @@ export function AuthForm({ onDone, subtitle, brand = null, productName = '' }) {
           : mode === 'forgot' ? 'We will email you a reset link.'
             : (subtitle || 'Welcome back.')}
       </p>
+      {unconfirmed && mode === 'signin' && (
+        <div className="auth-note" role="status" style={{ marginBottom: 14 }}>{SIGN_OUT_UNCONFIRMED}</div>
+      )}
 
       {mode === 'forgot' ? (
         resetSent ? (
