@@ -127,7 +127,7 @@
   color: var(--uic-mute, #5B5D66); font-size: 13px;
 }
 .uic-fp-fallback { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.uic-fp-fallback p { margin: 0; font-size: 13px; color: var(--uic-mute, #5B5D66); }
+.uic-fp-fallback p { margin: 0; max-width: 56ch; overflow-wrap: anywhere; font-size: 13px; color: var(--uic-mute, #5B5D66); }
 .uic-fp-dl {
   font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
   padding: 7px 14px; border-radius: 9px;
