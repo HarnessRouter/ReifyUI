@@ -31,6 +31,8 @@ export function authConfig() { return { ..._cfg }; }
 
 function sessionKey() { return `${_cfg.product}.session`; }
 
+let unconfirmed = false; // see logout()
+
 /** Fired on every session write so chrome holding a snapshot can re-read. */
 export const SESSION_EVENT = 'ui-core:session';
 
@@ -44,8 +46,22 @@ export function getSession() {
 }
 
 function setSession(s) {
+  unconfirmed = false; // whatever was said of an earlier log out is over with a session
   window.localStorage.setItem(sessionKey(), JSON.stringify(s));
   window.dispatchEvent(new CustomEvent(SESSION_EVENT));
+}
+
+// Each sign-in gets a mark of its own, stored with the session and never sent: a refresh changes the token, not the
+// session, so the token alone can't tell whether a late answer still belongs to the session stored now.
+function newMark() {
+  return Array.from(window.crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Whether the session stored now is the one `s` was read from (stored before marks existed: the same token). */
+function sameSession(s) {
+  const now = getSession();
+  if (!now?.token) return false;
+  return s.mark || now.mark ? now.mark === s.mark : now.token === s.token;
 }
 
 export function clearSession() {
@@ -77,6 +93,7 @@ function toSession(body) {
     member: body.member,
     orgs: body.orgs ?? [],
     orgId: body.org_id ?? null,
+    mark: newMark(),
   };
 }
 
@@ -161,8 +178,8 @@ export async function switchOrg(orgId) {
   if (!current) throw new Error('not authenticated');
   const body = await authPost('/v1/auth/switch-org', { org_id: orgId }, current.token);
   // the person may have logged out, or signed in again, while this was asked: never write over that
-  if (getToken() !== current.token) throw new Error('Your session changed. Sign in again.');
-  const next = { ...current, token: body.token, orgId: body.org_id };
+  if (!sameSession(current)) throw new Error('Your session changed. Sign in again.');
+  const next = { ...getSession(), token: body.token, orgId: body.org_id };
   setSession(next);
   return next;
 }
@@ -180,7 +197,7 @@ export async function refreshToken() {
     if (!res.ok) return false;
     const body = await res.json();
     const now = getSession();
-    // only into the session this refresh was asked for: not one that was logged out, switched or signed in anew
+    // only over the very token this refresh was asked with: not after a log out, a switch or a new sign-in
     if (body?.token && now?.token === cur.token) setSession({ ...now, token: body.token });
     return true;
   } catch {
@@ -193,7 +210,8 @@ let redirecting = false;
  *  call carried: when another session is stored by now, that one is not dead and stays. */
 export function handleAuthExpired(usedToken) {
   const stored = getToken();
-  if (usedToken !== undefined && stored && stored !== usedToken) return;
+  const used = typeof usedToken === 'string' || usedToken === null; // a click event is no token
+  if (used && stored && stored !== usedToken) return;
   if (redirecting) return;
   redirecting = true;
   clearSession();
@@ -206,12 +224,12 @@ export function handleAuthExpired(usedToken) {
 const LOGOUT_MS = 3000;
 const LOGOUT_FIRST_MS = 1500;
 const LOGOUT_PAUSE_MS = 250;
-let unconfirmed = false;
 
 /** Whether the last log out on this page was not confirmed by the engine. AuthForm says so; a new session clears it. */
 export function signOutUnconfirmed() { return unconfirmed && !getSession(); }
 
-/** One try. True: this session is over (200), was over already (401), or is of a kind that has none to end (403). */
+/** One try. True only when this session is over (200) or was over already (401): any other answer, a 403 of something
+ *  in front of the engine too, leaves it alive for all we know. */
 async function endSession(token, ms) {
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), ms);
@@ -222,7 +240,7 @@ async function endSession(token, ms) {
       keepalive: true,
       signal: stop.signal,
     });
-    return res.status === 200 || res.status === 401 || res.status === 403;
+    return res.status === 200 || res.status === 401;
   } catch {
     return false; // offline, or no answer in time
   } finally {

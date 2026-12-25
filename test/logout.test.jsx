@@ -53,13 +53,11 @@ test('clears this browser first, then ends this one session, once, then the logi
   assert.equal(signOutUnconfirmed(), false);
 });
 
-for (const status of [401, 403]) {
-  test(`${status}: nothing left to end, so it is done: no second call, no sentence`, async () => {
-    put('tok-1'); answer = () => json(status);
-    await logout();
-    assert.equal(outs().length, 1); assert.equal(signOutUnconfirmed(), false); assert.equal(location.hash, '#/login');
-  });
-}
+test('401: the session was over already, so it is done: no second call, no sentence', async () => {
+  put('tok-1'); answer = () => json(401);
+  await logout();
+  assert.equal(outs().length, 1); assert.equal(signOutUnconfirmed(), false); assert.equal(location.hash, '#/login');
+});
 
 test('503, then 200: confirmed at the second try, no sentence', async () => {
   put('tok-1'); answer = (_p, _i, n) => json(n === 1 ? 503 : 200);
@@ -68,7 +66,7 @@ test('503, then 200: confirmed at the second try, no sentence', async () => {
   assert.ok(!renderToStaticMarkup(<AuthForm onDone={() => {}} />).includes(SENTENCE));
 });
 
-for (const [name, fail] of [['503 twice', () => json(503)], ['offline', () => { throw new TypeError('Failed to fetch'); }], ['404', () => json(404)]]) {
+for (const [name, fail] of [['503 twice', () => json(503)], ['offline', () => { throw new TypeError('Failed to fetch'); }], ['404', () => json(404)], ['403 (a block in front of the engine)', () => json(403)]]) {
   test(`${name}: signed out here all the same, and the login form says it was not confirmed`, async () => {
     put('tok-1'); answer = fail;
     await logout();
@@ -79,6 +77,8 @@ for (const [name, fail] of [['503 twice', () => json(503)], ['offline', () => { 
     answer = () => json(200, { token: 'tok-2', orgs: [], org_id: 'o1' });
     await login('a@b.co', 'x');
     assert.equal(signOutUnconfirmed(), false); // a new session ends the sentence
+    answer = () => json(401); await authFetch('/v1/x'); // hours later that session expires
+    assert.equal(store.size, 0); assert.equal(signOutUnconfirmed(), false); // not said of a log out that never was
   });
 }
 
@@ -108,6 +108,44 @@ test('log out while an organization switch is on its way: nothing comes back', a
   await assert.rejects(s, /Sign in again/); assert.equal(store.size, 0);
 });
 
+const signIn = async (token) => {
+  const was = answer; answer = () => json(200, { token, orgs: [{ id: 'o1' }, { id: 'o2' }], org_id: 'o1' });
+  await login('a@b.co', 'x'); answer = was; calls = []; order = [];
+};
+
+for (const [name, start] of [['signed in with this version', () => signIn('tok-1')], ['stored before it', async () => put('tok-1')]]) {
+  test(`a switch ends while a refresh is on its way (${name}): the switched token stays`, async () => {
+    await start(); const [wait, open] = gate();
+    answer = async (p) => { if (p.endsWith('/refresh')) { await wait; return json(200, { token: 'tok-late' }); } return json(200, { token: 'tok-o2', org_id: 'o2' }); };
+    const r = refreshToken(); await switchOrg('o2'); open(); await r;
+    assert.equal(getSession().token, 'tok-o2'); assert.equal(getSession().orgId, 'o2');
+  });
+}
+
+test('a refresh ends while a switch is on its way: the switch goes on, into the session as it is now', async () => {
+  await signIn('tok-1'); const [wait, open] = gate(); const { mark } = getSession();
+  answer = async (p) => { if (p.endsWith('/switch-org')) { await wait; return json(200, { token: 'tok-o2', org_id: 'o2' }); } return json(200, { token: 'tok-r' }); };
+  const s = switchOrg('o2'); await refreshToken(); assert.equal(getSession().token, 'tok-r');
+  store.set(KEY, JSON.stringify({ ...getSession(), extra: 'written meanwhile' })); open(); await s;
+  assert.deepEqual(getSession(), { ...getSession(), token: 'tok-o2', orgId: 'o2', mark, extra: 'written meanwhile' });
+});
+
+test('log out and sign in anew while a switch is on its way: the new session stays as it is', async () => {
+  await signIn('tok-1'); const [wait, open] = gate();
+  answer = async (p) => { if (p.endsWith('/switch-org')) { await wait; return json(200, { token: 'tok-late', org_id: 'o2' }); } return json(200); };
+  const s = switchOrg('o2'); s.catch(() => {}); await logout(); await signIn('tok-1'); open(); // even with the same token
+  await assert.rejects(s, /Sign in again/); assert.equal(getSession().token, 'tok-1'); assert.equal(getSession().orgId, 'o1');
+});
+
+test('each sign-in has its own mark, kept through refresh and switch, and never sent', async () => {
+  await signIn('tok-1'); const { mark } = getSession(); assert.match(mark, /^[0-9a-f]{24}$/);
+  answer = (p) => json(200, p.endsWith('/refresh') ? { token: 'tok-2' } : { token: 'tok-3', org_id: 'o2' });
+  await refreshToken(); assert.equal(getSession().mark, mark); await switchOrg('o2'); assert.equal(getSession().mark, mark);
+  await logout();
+  assert.ok(calls.length === 3 && !JSON.stringify(calls.map((c) => [c.url, c.init.body, [...new Headers(c.init.headers)]])).includes(mark));
+  await signIn('tok-1'); assert.notEqual(getSession().mark, mark);
+});
+
 test('a late refresh or a late 401 of the old session leaves a new one alone', async () => {
   put('tok-1'); const [wait, open] = gate();
   answer = async (p) => { await wait; return p.endsWith('/refresh') ? json(200, { token: 'tok-late' }) : json(401); };
@@ -132,6 +170,6 @@ test('a refresh and a switch still work, and a dead session still ends on the lo
 });
 
 test('handleAuthExpired without a token clears, as before', () => {
-  put('tok-1'); handleAuthExpired();
+  put('tok-1'); handleAuthExpired({ type: 'click' }); // a button passes its event
   assert.equal(store.size, 0); assert.equal(location.hash, '#/login');
 });
