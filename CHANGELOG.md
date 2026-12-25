@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.18.6
+
+- `FilePreview`: a new prop, `showServerError` (off by default). When the file or its PDF rendition does not load and
+  the server answered in JSON, the preview shows the server's own short message (`error.message`, else `detail`) in
+  place of "Could not load this file." It is one line of plain text, at most 200 characters; anything else keeps the
+  general sentence. Turn it on only where every message those routes send is written for the person reading it.
+- A long word in that message wraps instead of running past the edge of a narrow panel (`styles/file.css`).
+
+
 ## 0.18.5
 
 - `reifyui/slides` keeps a deck's chart inert with the same pass as `reifyui/chart` (`safeChartOption`). 0.18.3 forced
