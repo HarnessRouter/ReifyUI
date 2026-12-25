@@ -26,6 +26,7 @@ import { useEffect, useState } from 'react';
 import { FileTypeIcon, extOf } from './FileTypeIcon.jsx';
 import { CodeBlock } from './CodeBlock.jsx';
 import { IcDownload, IcX } from './icons.jsx';
+import { LOAD_FAILED, loadFailure } from './previewError.js';
 
 const LANG = {
   js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'javascript', ts: 'typescript',
@@ -93,9 +94,14 @@ const defaultDownload = (url, name) => {
  * `parseWorkbook(arrayBuffer)` → `[{ name, filled, rows }]`, one entry per tab, where `rows` is
  * an array-of-arrays (header row first) and `filled` says whether the tab has anything in it at
  * all. Async, so the caller can load its spreadsheet library lazily.
+ *
+ * `showServerError` (off by default): when the file or its PDF rendition does not load, show the server's own
+ * short message (JSON `error.message`, else `detail`) in place of the general sentence. Turn it on only where
+ * every message those routes send is written for the person reading it.
  */
 export function FilePreview({
   file, onClose, fetchFile, officePdfUrl, renderMarkdown, parseWorkbook, onDownload, title, before, nameSlot,
+  showServerError = false,
 }) {
   const { url, name } = file || {};
   const [st, setSt] = useState({ kind: 'loading' });
@@ -115,7 +121,7 @@ export function FilePreview({
 
     (async () => {
       const res = await get(url);
-      if (!res.ok) throw new Error(`${res.status}`);
+      if (!res.ok) throw await loadFailure(res, showServerError);
       const mime = (res.headers.get('content-type') || '').toLowerCase();
       const kind = kindOf(name, mime);
 
@@ -127,7 +133,7 @@ export function FilePreview({
           return;
         }
         const r = await get(officePdfUrl(url));
-        if (!r.ok) throw new Error(`${r.status}`);
+        if (!r.ok) throw await loadFailure(r, showServerError);
         obj = URL.createObjectURL(await r.blob());
         if (alive) setSt({ kind: 'pdf', objUrl: obj });
         return;
@@ -158,10 +164,10 @@ export function FilePreview({
       if (kind === 'binary') { if (alive) setSt({ kind: 'binary' }); return; }
       obj = URL.createObjectURL(await res.blob());
       if (alive) setSt({ kind, objUrl: obj });
-    })().catch(() => { if (alive) setSt({ kind: 'binary', error: 'Could not load this file.' }); });
+    })().catch((e) => { if (alive) setSt({ kind: 'binary', error: e?.shown || LOAD_FAILED }); });
 
     return () => { alive = false; if (obj) URL.revokeObjectURL(obj); };
-  }, [url, name, fetchFile, officePdfUrl, parseWorkbook]);
+  }, [url, name, fetchFile, officePdfUrl, parseWorkbook, showServerError]);
 
   const download = () => (onDownload ? onDownload(url, name) : defaultDownload(url, name));
   // a file read as text can be copied from the header (what was read is what is copied)
